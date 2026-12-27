@@ -1,0 +1,157 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="BackupRestore.Views.MainWindow"
+        Title="备份还原"
+        Icon="avares://BackupRestore/Assets/logo.ico"
+        Width="880" Height="600"
+        MinWidth="780" MinHeight="520"
+        Background="#EEF1F5"
+        FontFamily="微软雅黑" FontSize="13">
+
+  <Grid RowDefinitions="*,Auto" Margin="14" RowSpacing="12">
+
+    <TabControl Grid.Row="0" x:Name="tabs">
+
+      <!-- ===== Tab1 备份分区 ===== -->
+      <TabItem Header="备份分区">
+        <StackPanel Margin="6" Spacing="14">
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="源分区" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="cboSrcVol" MinWidth="320"
+                      SelectionChanged="OnSrcVolChanged"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="文件系统" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="lblSrcFs" Text="文件系统：-" Foreground="#646464" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="镜像文件" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="txtImageFile"/>
+            <Button Grid.Column="2" x:Name="btnBrowseImage" Classes="FlatButton" Content="浏览…" MinWidth="80"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="压缩方式" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="cboCompress" MinWidth="180"
+                      SelectionChanged="OnCompressChanged"/>
+            <TextBlock Grid.Column="2" x:Name="lblEst" Foreground="#2D8CF0" VerticalAlignment="Center"/>
+          </Grid>
+          <TextBlock x:Name="lblVolWarn" Foreground="#CC0000" TextWrapping="Wrap"/>
+          <Button HorizontalAlignment="Left" x:Name="btnBackupVol" Classes="AccentButton"
+                  Content="开始备份分区" Padding="20,8" MinWidth="180" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#646464" TextWrapping="Wrap"
+                     Text="只拷贝已使用扇区，支持 NTFS/FAT32/exFAT/EXT4 等；压缩基于 zstd（需 config\partclone\zstd.exe）。⚠ 勿备份正在使用中的卷（如系统盘，热卷镜像不一致）。"/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===== Tab2 还原分区 ===== -->
+      <TabItem Header="还原分区">
+        <StackPanel Margin="6" Spacing="14">
+          <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="镜像文件" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="txtRestoreImage"/>
+            <Button Grid.Column="2" x:Name="btnBrowseRestoreImage" Classes="FlatButton" Content="浏览…" MinWidth="80"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="目标分区" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="cboDstVol" MinWidth="320"
+                      SelectionChanged="OnDstVolChanged"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="文件系统" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" x:Name="lblDstFs" Text="文件系统：-" Foreground="#646464" VerticalAlignment="Center"/>
+          </Grid>
+          <Button HorizontalAlignment="Left" x:Name="btnRestoreVol" Classes="AccentButton"
+                  Content="开始还原分区" Padding="20,8" MinWidth="180" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#CC0000" TextWrapping="Wrap"
+                     Text="【危险】还原将覆盖目标分区全部数据，且要求镜像文件系统与目标分区一致；此操作不可撤销，请再次确认目标分区。"/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===== Tab3 备份磁盘 ===== -->
+      <TabItem Header="备份磁盘">
+        <StackPanel Margin="6" Spacing="14">
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="源磁盘" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="cboSrcDisk" MinWidth="420"
+                      SelectionChanged="OnSrcDiskChanged"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="镜像目录" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="txtImageDir"/>
+            <Button Grid.Column="2" x:Name="btnBrowseDir" Classes="FlatButton" Content="浏览…" MinWidth="80"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="压缩方式" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="cboDiskCompress" MinWidth="180"/>
+          </Grid>
+          <TextBlock x:Name="lblDiskWarn" Foreground="#CC0000" TextWrapping="Wrap"/>
+          <Button HorizontalAlignment="Left" x:Name="btnBackupDisk" Classes="AccentButton"
+                  Content="开始备份磁盘" Padding="20,8" MinWidth="180" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#646464" TextWrapping="Wrap"
+                     Text="Partclone 为分区级引擎：将枚举该磁盘所有带盘符分区，逐个备份到镜像目录（每分区一个 .img / .zst）。"/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===== Tab4 还原磁盘 ===== -->
+      <TabItem Header="还原磁盘">
+        <StackPanel Margin="6" Spacing="14">
+          <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="镜像目录" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="txtRestoreDir"/>
+            <Button Grid.Column="2" x:Name="btnBrowseRestoreDir" Classes="FlatButton" Content="浏览…" MinWidth="80"/>
+          </Grid>
+          <Grid ColumnDefinitions="90,*" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="目标磁盘" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" x:Name="cboDstDisk" MinWidth="420"/>
+          </Grid>
+          <Button HorizontalAlignment="Left" x:Name="btnRestoreDisk" Classes="AccentButton"
+                  Content="开始还原磁盘" Padding="20,8" MinWidth="180" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#CC0000" TextWrapping="Wrap"
+                     Text="【危险】将把镜像目录内 .img/.zst 按顺序还原到目标磁盘对应分区，目标分区数据全部被覆盖，不可撤销！"/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===== Tab5 校验镜像 ===== -->
+      <TabItem Header="校验镜像">
+        <StackPanel Margin="6" Spacing="14">
+          <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="镜像文件" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="txtVerifyImage"/>
+            <Button Grid.Column="2" x:Name="btnBrowseVerify" Classes="FlatButton" Content="浏览…" MinWidth="80"/>
+          </Grid>
+          <Button HorizontalAlignment="Left" x:Name="btnVerify" Classes="AccentButton"
+                  Content="开始校验镜像" Padding="20,8" MinWidth="180" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#646464" TextWrapping="Wrap"
+                     Text="校验 partclone 镜像完整性（chkimg），逐块比对校验和，校验结果输出到下方日志。zstd 压缩流需先解压后校验。"/>
+        </StackPanel>
+      </TabItem>
+
+      <!-- ===== Tab6 镜像信息 ===== -->
+      <TabItem Header="镜像信息">
+        <StackPanel Margin="6" Spacing="14">
+          <Grid ColumnDefinitions="90,*,Auto" ColumnSpacing="10">
+            <TextBlock Grid.Column="0" Text="镜像文件" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="txtInfoImage"/>
+            <Button Grid.Column="2" x:Name="btnBrowseInfo" Classes="FlatButton" Content="浏览…" MinWidth="80"/>
+          </Grid>
+          <Button HorizontalAlignment="Left" x:Name="btnInfo" Classes="AccentButton"
+                  Content="查看镜像信息" Padding="20,8" MinWidth="180" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#646464" TextWrapping="Wrap"
+                     Text="查看镜像元数据（info）：源分区大小、文件系统、创建时间等，输出到下方日志。zstd 压缩流需先解压后查看。"/>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+
+    <!-- 底部：日志 + 状态 -->
+    <Border Grid.Row="1" Background="White" CornerRadius="10" Padding="12">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Grid.Column="0" Text="执行日志" FontWeight="SemiBold" FontSize="12"/>
+          <TextBlock Grid.Column="1" x:Name="lblStatus" Foreground="#0E5F77" VerticalAlignment="Center"/>
+        </Grid>
+        <TextBox x:Name="txtLog" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                 MinHeight="140" MaxHeight="180" Background="#FFFFFF" FontSize="12"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
